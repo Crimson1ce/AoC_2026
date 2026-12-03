@@ -12,12 +12,12 @@ def part1(instructions):
     """take the instructions for the robot as input and output the total distance traveled"""
 
     colors = {
-            'r' : 6,
-            'o' : 7,
-            'y' : 8,
-            'g' : 9,
-            'b' : 10,
-            'v' : 11
+            'r' : 0,
+            'o' : 1,
+            'y' : 2,
+            'g' : 3,
+            'b' : 4,
+            'v' : 5
             }
 
     current = 'r'  # always start on red
@@ -38,8 +38,48 @@ def part1(instructions):
 
 
 def part2(instructions):
-    # TODO: solve part 2
-    return None
+    """Implement a greedy solution to maximize the distance traveled."""
+
+    color_list = 'oygbvr'
+
+    current_color = 'r'
+    current_color_id = 5 # r needs to be the last color
+
+    color_freqs = {color : 0 for color in color_list}  # init dictionary
+    total_steps = 0
+
+    # count the occurrences of every color instruction
+    for color in instructions:
+        color_freqs[color] += 1
+
+    while True:
+        # we always add the same ones first
+        total_steps += 6 * color_freqs[current_color]
+
+        # update current color freq
+        color_freqs[current_color] = 0
+
+        # find the next color to go to (go in the reverse color order)
+        next_color_id = current_color_id - 1
+        while next_color_id >= 0 and color_freqs[color_list[next_color_id]] == 0:
+            next_color_id -=1
+
+        # There is no next color to go to
+        if next_color_id < 0: break
+
+        # add the steps needed to get to the next color
+        steps = next_color_id - current_color_id 
+        if steps <= 0: steps += 6
+        total_steps += steps
+
+        # update frequency dictionary
+        color_freqs[color_list[next_color_id]] -= 1
+
+        # update the current color and its id
+        current_color_id = next_color_id
+        current_color = color_list[next_color_id]
+
+    return total_steps
 
 
 def main():
