@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys
+import time, sys
 
 HERE = Path(__file__).parent 
 
@@ -82,11 +82,24 @@ def part2(instructions):
     return total_steps
 
 
+def run_timed(label, func, data):
+    start = time.perf_counter()
+    result = func(data)
+    elapsed = time.perf_counter() - start
+
+    if elapsed < 1:
+        took = f"{elapsed * 1000:.2f} ms"
+    else:
+        took = f"{elapsed:.3f} s"
+
+    print(f"{label}: {result} - Took {took}")
+
+
 def main():
     filename = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
     instructions = read_input(filename)
-    print("Part 1:", part1(instructions))
-    print("Part 2:", part2(instructions))
+    run_timed("Part 1", part1, instructions)
+    run_timed("Part 2", part2, instructions)
 
 
 if __name__ == "__main__":

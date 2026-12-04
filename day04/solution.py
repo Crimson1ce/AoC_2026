@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys
+import time, sys
 
 HERE = Path(__file__).parent 
 
@@ -14,7 +14,6 @@ def part1(lines):
 
     # each line has a barcode
     for barcode in lines:
-#        print(f"\n\tChecking barcode ({barcode})")
         # how to find minimum repetition? feels like there should be an algorithm for this
 
         # let me try empirically first
@@ -27,8 +26,6 @@ def part1(lines):
             barcode_pointer = gap
             repeat_pointer = 0
                 
-#            print(f"  Checking with gap {gap}")
-
             # just checking with two indices is not enough, so also add a list/array of size 'gap'
             # that will log any non-placeholder values and check for conflicts
             # this way, one index will circularly move through the list while the other checks the entire barcode
@@ -37,7 +34,6 @@ def part1(lines):
 
             while barcode_pointer < len(barcode):
 
-#                print(f"repeat array: {repeat}")
                 # the only cases of interest are when the barcode_pointer is not pointing to a placeholder
                 if barcode[barcode_pointer] != '?':
 
@@ -57,14 +53,12 @@ def part1(lines):
             else:
                 # all matched, gap is the minimum instruction count
                 instruction_count += gap
-#                print(f"barcode ({barcode}) needed {gap} instruction(s)")
                 break
 
         # finished checking every possible gap
         else:
             # none of the possible shorter lists worked,
             # use full length instead
-#            print(f"Couldn't simplify barcode ({barcode}), need {len(barcode)} instruction(s)")
             instruction_count += len(barcode)
 
     return instruction_count
@@ -83,8 +77,6 @@ def part2(lines):
         barcode_pointer = gap
         repeat_pointer = 0
             
-#        print(f"  Checking with gap {gap}")
-
         # just checking with two indices is not enough, so also add a list/array of size 'gap'
         # that will log any non-placeholder values and check for conflicts
         # this way, one index will circularly move through the list while the other checks the entire barcode
@@ -93,7 +85,6 @@ def part2(lines):
 
         while barcode_pointer < len(barcode):
 
-#            print(f"repeat array: {repeat}")
             # the only cases of interest are when the barcode_pointer is not pointing to a placeholder
             if barcode[barcode_pointer] != '?':
 
@@ -113,24 +104,35 @@ def part2(lines):
         else:
             # all matched, gap is the minimum instruction count
             instruction_count += gap
-#            print(f"barcode ({barcode}) needed {gap} instruction(s)")
             break
 
     # finished checking every possible gap
     else:
         # none of the possible shorter lists worked,
         # use full length instead
-#        print(f"Couldn't simplify barcode ({barcode}), need {len(barcode)} instruction(s)")
         instruction_count += len(barcode)
 
     return instruction_count
 
 
+def run_timed(label, func, data):
+    start = time.perf_counter()
+    result = func(data)
+    elapsed = time.perf_counter() - start
+
+    if elapsed < 1:
+        took = f"{elapsed * 1000:.2f} ms"
+    else:
+        took = f"{elapsed:.3f} s"
+
+    print(f"{label}: {result} - Took {took}")
+
+
 def main():
     filename = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
     lines = read_input(filename)
-    print("Part 1:", part1(lines))
-    print("Part 2:", part2(lines))
+    run_timed("Part 1", part1, lines)
+    run_timed("Part 2", part2, lines)
 
 
 if __name__ == "__main__":

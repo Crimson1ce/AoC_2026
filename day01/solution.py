@@ -1,11 +1,11 @@
 from pathlib import Path
+import time, sys
 
-INPUT_FILE = Path(__file__).parent / "input.txt"
+HERE = Path(__file__).parent 
 
-
-def read_input(path=INPUT_FILE):
-    """Return the puzzle input as a list of integers."""
-    return list(map(int, path.read_text().strip().splitlines()))
+def read_input(filename="input.txt"):
+    """Return the puzzle input as a string."""
+    return list(map(int, (HERE/filename).read_text().strip().splitlines()))
 
 
 def part1(lines):
@@ -112,10 +112,24 @@ def part2(lines):
     return result
 
 
+def run_timed(label, func, data):
+    start = time.perf_counter()
+    result = func(data)
+    elapsed = time.perf_counter() - start
+
+    if elapsed < 1:
+        took = f"{elapsed * 1000:.2f} ms"
+    else:
+        took = f"{elapsed:.3f} s"
+
+    print(f"{label}: {result} - Took {took}")
+
+
 def main():
-    lines = read_input()
-    print("Part 1:", part1(lines))
-    print("Part 2:", part2(lines))
+    filename = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
+    lines = read_input(filename)
+    run_timed("Part 1", part1, lines)
+    run_timed("Part 2", part2, lines)
 
 
 if __name__ == "__main__":

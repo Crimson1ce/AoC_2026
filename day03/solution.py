@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys
+import time, sys
 
 HERE = Path(__file__).parent 
 
@@ -35,7 +35,6 @@ def part1(lines):
 
             square_count += 1
 
-        # print(f"Found {square_count} squares when checking coordinates ({x_row}, {y_col})")
         return square_count
 
 
@@ -73,18 +72,11 @@ def part2(lines):
     def count_squares_at(x_row, y_col):
         # check every entry to the left and above of these coordinates
 
-#        print(f"\n\n\nNOW CHECKING COORDS {x_row},{y_col}\n\n\n")
-
         square_count = 0    # more than one square may have these coords as the bottom right corner
 
-#        print("")
         for current_row in range(x_row + 1):
-#            print(f"Checking row {current_row}")
-#            print(points[x_row])
             for point_column in points[current_row].keys():
-#                print(f"\tChecking point {current_row},{point_column}")
                 if point_column >= y_col: 
-#                    print("Surpassed y_col value")
                     break # this point would not be checked second
 
 
@@ -92,8 +84,6 @@ def part2(lines):
                 # calculate the distance from the original point
                 horizontal_distance = y_col - point_column
                 vertical_distance = x_row - current_row
-
-#                print(f"hd: {horizontal_distance}, vd: {vertical_distance}")
 
                 # check for the corresponding points in top side
 
@@ -107,11 +97,8 @@ def part2(lines):
                 if (y_col - horizontal_distance + vertical_distance) not in points[x_row - horizontal_distance - vertical_distance]:
                     continue
 
-#                print(f"square found at: ({x_row}, {y_col}) - ({x_row - vertical_distance}, {y_col - horizontal_distance}) - ({x_row - horizontal_distance}, {y_col + vertical_distance}) -({x_row - horizontal_distance - vertical_distance}, {y_col - horizontal_distance + vertical_distance}) ")
-
                 square_count += 1
 
-        # print(f"Found {square_count} squares when checking coordinates ({x_row}, {y_col})")
         return square_count
 
 
@@ -137,11 +124,25 @@ def part2(lines):
 
     return total_squares
 
+
+def run_timed(label, func, data):
+    start = time.perf_counter()
+    result = func(data)
+    elapsed = time.perf_counter() - start
+
+    if elapsed < 1:
+        took = f"{elapsed * 1000:.2f} ms"
+    else:
+        took = f"{elapsed:.3f} s"
+
+    print(f"{label}: {result} - Took {took}")
+
+
 def main():
     filename = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
     lines = read_input(filename)
-    print("Part 1:", part1(lines))
-    print("Part 2:", part2(lines))
+    run_timed("Part 1", part1, lines)
+    run_timed("Part 2", part2, lines)
 
 
 if __name__ == "__main__":
