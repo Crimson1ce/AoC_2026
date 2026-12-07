@@ -136,7 +136,46 @@ def part1(lines):
 
 
 def part2(lines):
-    # TODO: solve part 2
+    # Need to untangle the grid
+    # light 1 is at 47, 30  (x, y)
+    # light 2 is at 29, 59
+    # light 3 is at 56, 35
+
+    # looks roughly like this:
+    """
+    y
+    |       NOT TO SCALE
+    ........................................
+    ........................................
+    .................2......................
+    ........................................
+    ........................................
+    ........................................
+    ................................3.......
+    ........................................
+    ........................1...............
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................  -> x
+    """
+
+    # can start with a breadth first search
+    # from two of the nodes to the remaining one
+    # e.g.: do bfs from 2->1 and 3->1
+    # each search will arrive at the target
+    # from two sides at the same time
+    # (above and one of the sides)
+
+    # I just need to store which sides those are
+    # the one that they both arrive to is UP (positive y direction)
+    # the remaining one that 2 arrives from is
+    # LEFT (negative x direction), while from 3 it arrives from
+    # the RIGHT (positive x direction). The remaining edge of 
+    # node 1 is the DOWN direction
+
     return None
 
 
