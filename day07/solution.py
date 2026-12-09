@@ -14,7 +14,7 @@ def read_input(filename="input.txt"):
     Rules for the same name appear in input order.
     """
     lines = (HERE/filename).read_text().strip().splitlines()
-    rules = defaultdict(list)
+    rules = dict()
     for line in lines:
         if m := re.fullmatch(r"(\w+) is at (-?\d+),(-?\d+)", line):
             name, x, y = m.groups()
@@ -27,6 +27,8 @@ def read_input(filename="input.txt"):
             rule = ("between", a, b)
         else:
             raise ValueError(f"Unparsed line: {line!r}")
+        
+        if name not in rules: rules[name] = list()
         rules[name].append(rule)
     return dict(rules)
 
@@ -82,51 +84,73 @@ def part2(rules):
     # dependents[A] = B is read as 'the dependent of A is B'
     # or B depends on A
 
-    return 0
+    known = {n for n, rs in rules.items() if any(r[0] == 'at' for r in rs)}
+    changed = True
+    while changed:
+        changed = False
+        for name, rs in rules.items():
+            for r in rs:
+                if r[0] == 'offset':    group = {name, r[1]}
+                elif r[0] == 'between': group = {name, r[1], r[2]}
+                else: continue
+                unknown = group - known
+                if len(unknown) == 1:
+                    known |= unknown
+                    changed = True
+
+    print('GG' in known, 'DFVGMW' in known, 'X' in known)
+
+    return None
 
     dependents = {}
 
-    for name, rule in rules.items():
-        
-        ruletype = rule[0]
-        
-        # check the ruletype
-        
-        if ruletype == 'at':
-            continue    # does not depend on another location's coordinates
+    for name, rule_list in rules.items():
 
-        if name not in dependents:
-            dependents[name] = list()
+        for rule in rule_list:
+        
+            ruletype = rule[0]
             
+            # check the ruletype
+            if ruletype == 'at':
+                continue    # does not depend on another location's coordinates
 
-        if ruletype == 'offset':
-            reference = rule[1]
-            off_x, off_y = rule[2]
-            
-            # use the negative of the original offset
-            dependents[reference].append(('offset', name, (-off_x, -off_y)))
+            if name not in dependents:
+                dependents[name] = list()
+                
 
-        # ruletype == 'between'
-        else:
-            # new type of rule
-            ref_a = rule[1]
-            ref_b = rule[2]
+            if ruletype == 'offset':
+                reference = rule[1]
+                off_x, off_y = rule[2]
 
-            # ref_a is ref b mirrored around the pivot point 'name' and vice versa
-            dependents[ref_a].append(('mirrored', name, ref_b))
-            dependents[ref_b].append(('mirrored', name, ref_a))
+                if reference not in dependents: dependents[reference] = list()
+                
+                # use the negative of the original offset
+                dependents[reference].append(('offset', name, (-off_x, -off_y)))
+
+            # ruletype == 'between'
+            else:
+                # new type of rule
+                ref_a = rule[1]
+                ref_b = rule[2]
+
+                if ref_a not in dependents: dependents[ref_a] = list()
+                if ref_b not in dependents: dependents[ref_b] = list()
+
+                # ref_a is ref b mirrored around the pivot point 'name' and vice versa
+                dependents[ref_a].append(('mirrored', name, ref_b))
+                dependents[ref_b].append(('mirrored', name, ref_a))
     # Finished building dependents dictionary
 
-    # More than one parent may depend on a single node,
-    # so dependents are a list of dependencies
-    # For simplicity, put original rule values into a list too
-
-    rules = {name: [rule] for name, rule in rules.items()}
-
-    
     visited  = set()    # set for nodes already being searched
     explored = dict()   # dictionary for found coordinates
-    def get_coords(name, reverse=False):
+
+    # easy optimization: add all 'at' rules to explored
+    for name, rule_list in rules.items():
+        for rule in rule_list:
+            if rule[0] == 'at':
+                explored[name] = rule[1]
+
+    def get_coords(name):
 
         # if name doesn't need to be reversed, use the same strategy as part 1
 
@@ -139,28 +163,28 @@ def part2(rules):
             # try another route
             return False
 
-        if not reverse and name not in rules:
-            return get_coords(name, True)
-        
-        # first just get the rule from the right place
-        if reverse:
-            # use dependents dictionary instead
-            rule_list = dependents[name]
-        elif name in rules:
-            rule_list = rules[name]
-        else:
-            print("There has been a problem at node:", name, "while going", ("in reverse" if reverse else "forward"), ".")
-            return False
+        # This wil contain all possible rules (reversed and not) that can go out from this node
+        rule_list = list()
+
+        if name in rules:
+            rule_list.extend(rules[name])
+
+        if name in dependents:
+            rule_list.extend(dependents[name])
+
 
         # Since there may be more than one (reverse) rule for a certain node,
         # try them all
 
         for rule in rule_list:
+           
 
             ruletype = rule[0]
 
             # leaf case (no children, location known)
             if ruletype == 'at':
+                # after adding an optimization, this case
+                # should never actually happen
 
                 coords = rule[1]
                 explored[name] = coords     # add to explored
@@ -174,10 +198,10 @@ def part2(rules):
                 visited.add(name)
 
                 # look for the coordinates of the reference
-                ref_coords = get_coords(rule[1], reverse)
+                ref_coords = get_coords(rule[1])
 
                 # remove from visited after returning
-                visited.pop(name)
+                visited.remove(name)
 
                 if ref_coords == False:
                     continue    # error/loop
@@ -202,7 +226,7 @@ def part2(rules):
                 a_coords =  get_coords(rule[1])
 
                 if a_coords == False:
-                    visited.pop(name)
+                    visited.remove(name)
                     continue
 
                 a_x, a_y = a_coords
@@ -211,23 +235,62 @@ def part2(rules):
                 b_coords =  get_coords(rule[2])
 
                 # all recursion done, remove from visited
-                visited.pop(name)
+                visited.remove(name)
                 
                 if b_coords == False:
                     continue
 
                 b_x, b_y = b_coords
 
-                return ( (a_x + b_x) >> 1 , (a_y + b_y) >> 1)
+                assert (a_x + b_x) % 2 == 0
+                assert (a_y + b_y) % 2 == 0
+
+                coords = ( (a_x + b_x) >> 1 , (a_y + b_y) >> 1)
+                explored[name] = coords
+
+                return coords
             
             # last case: mirrored
             # this case only happens when going in reverse
             # I should check if there may be more than one rule per location
+            
+            # add to visited first
+            visited.add(name)
+
+            # look for the pivot first
+            pivot_coords = get_coords(rule[1])
+
+            if pivot_coords == False:
+                visited.remove(name)
+                continue
+            pivot_x, pivot_y = pivot_coords
+
+            # if arrived here, name is still in visited so don't need to add again
+            ref_coords = get_coords(rule[2])
+
+            # recursion done, remove from visited
+            visited.remove(name)
+
+            if ref_coords == False:
+                continue
+            ref_x, ref_y = ref_coords
+
+            # then look for reference point
+            # (reflection around the pivot)
+            coords = ( (2 * pivot_x) - ref_x, (2 * pivot_y) - ref_y )
+            explored[name] = coords
+            
+            return coords
+
+        # end of loop iterating over rule_list
+        
+        # already iterated over all forwards and backwards rules
+        # no answer found for this node
 
         return False
         # end of function: get_coords
 
-    return None
+    return get_coords('X')
 
 
 def run_timed(label, func, data):
