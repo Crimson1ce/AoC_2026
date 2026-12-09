@@ -250,9 +250,6 @@ def part2(lines):
 
     # set x direction
     x_dir = -1
-        
-
-#    print(len(stack_backward))
 
     stack_forward, stack_backward = stack_backward, stack_forward
 
@@ -307,21 +304,12 @@ def part2(lines):
     # when the loop ends, we will have a relative position of every single node
     # check the alignment
 
-    print(local_coords[2026])
-    print(local_coords[1])
-    print(local_coords[2])
-    print(local_coords[3])
-
     # point 1 is at (47, 30)
     # point 2 is at (29, 59)
     # point 3 is at (56, 35)
 
     dif_12_x = 47 - 29  #  18
-    dif_13_x = 47 - 56  #  -9
-    dif_23_y = 59 - 35  #  24
     dif_12_y = 30 - 59  # -29
-
-#    print(dif_12_x)
 
     # if x directions not aligned...
     if abs(local_coords[1][0] - local_coords[2][0]) != abs(dif_12_x):
@@ -329,12 +317,6 @@ def part2(lines):
         # change x for y and vice versa
         local_coords = {key : (value[1], value[0]) for key, value in local_coords.items()}
         dif_12_x, dif_12_y = dif_12_y, dif_12_x
-
-    print()
-    print(local_coords[2026])
-    print(local_coords[1])
-    print(local_coords[2])
-    print(local_coords[3])
 
     # now the absolute values should align
     # check if a flip is needed (signs should match)
