@@ -1,5 +1,6 @@
 from collections import deque
 from pathlib import Path
+from math import sqrt, ceil
 import time, sys
 
 HERE = Path(__file__).parent 
@@ -90,8 +91,84 @@ def part1(values):
 
 
 def part2(values):
-    # TODO: solve part 2
-    return None
+    # bro wth is this problem TToTT
+
+    # are we deadass
+    # 100 trillion wtfffff
+    add_to_start = 100_000_000_000_000
+
+    # I think that pretty obviously I should
+    # NOT simulate every step of the final
+    # string like I did on part 1 (I tried and
+    # it didn't stop lol)
+
+    # Okay, I'm pretty sure I got this now
+    # solve it formulaically
+    # Go over every index of the password (1-based)
+    # and check where it came from, and repeat
+    # until it is trivially easy to answer
+    # (i.e. until the index is less than
+    # the original string's length)
+
+    
+    seed   = values['seed']
+    start  = values['password start'] + add_to_start
+    length = values['password length']
+
+    # this function will determine on which step a character
+    # with the given index was added to the string
+    def determine_step(index):
+
+        seed_len = len(seed)
+
+        # use the quadratic formula
+        step = ceil( (-1 + sqrt(1 + 8 * (index - seed_len))) / 2 )
+
+        return step
+
+
+    # calculate the length of the string after the given steps
+    def determine_length(step):
+        seed_len = len(seed)
+
+        total_len = seed_len + ( (step * (step + 1)) // 2 )
+
+        return total_len
+
+
+    password = []
+
+    for i in range(start, start + length):
+
+        # Will repeat this for each of the password's characters
+        index = i
+
+        # will stop when we find a viable index
+        while index > len(seed):
+
+            # find out on which step this character was added
+            step = determine_step(index)
+
+            print("step:", step)
+
+            # find out the total length of the string after this step
+            length_after_step = determine_length(step)
+
+            print("length of:", length_after_step)
+
+            # use the total length and the index to get the inner index
+            # the # of the character within the ones that were appended
+            inner = length_after_step - index
+    
+            # use the inner index to find the overall index
+            index = step + inner
+
+        # the index can be found in the seed
+        print("The letter is:", seed[index - 1]) # remember to make it 0-indexed
+
+        password.append(seed[index - 1])
+
+    return "".join(password)
 
 
 def run_timed(label, func, data):

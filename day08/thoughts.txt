@@ -1,0 +1,129 @@
+
+If the length of the string starts at 5 or at s idk, how do I determine how many steps are needed for 
+the total length to reach 100 trillion?
+
+We append n letters on the n-th step.
+
+sum of integers up to N is (N * (N + 1)) / 2
+
+we also add the initial string length s (a constant)
+
+total final length = s + (N * (N+1)) / 2
+
+we know the minimum final length L, it's 100 trillion + start + length but might be less than the final length
+
+so solve for N:
+
+	2L - 2s = N^2 + N
+	0 = N^2 + N - 2(L - s)
+
+Use the quadratic formula I guess
+
+x = ( -b +- sqrt(b*b - 4ac) ) / ( 2a )
+
+	a = 1
+	b = 1
+	c = -2(L - s)
+
+N = ( -1 +- sqrt(1 + 8(L - s)) ) / 2
+
+Answer needs to be positive, so discard the negative answer.
+
+Calculate and round up to get more than the minimum length.
+
+There should probably also be some kind of check for where the password starts,
+since the characters might be discovered in different steps.
+
+			       # (because N characters were appended on the last step so this was added on the previous one)
+	if index of password < total final length - N:
+		subtract onw from N (?)
+
+	make and call a method that retraces where a specific chararcter came from in the starting string
+
+Starts at length 5
+
+
+Step 1:
+abcde
+^    v
+abcdea			# 6
+
+Step 2:
+abcdea		
+ ^^   vv
+abcdeacb		# 8
+
+Step 3:
+abcdeacb
+  ^^^   vvv
+abcdeacbedc		# 11
+
+Step 4:
+abcdeacbedc
+   ^^^^    vvvv
+abcdeacbedccaed		# 15
+
+Step 5:
+abcdeacbedccaed
+       8
+    ^^^^^      vvvvv
+abcdeacbedccaedebcae	# 20
+
+Step 6:
+abcdeacbedccaedebcae
+     ^^^^^^         vvvvvv
+abcdeacbedccaedebcaecdebca			# 26
+
+Step 7:
+abcdeacbedccaedebcaecdebca
+      ^^^^^^^             vvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebc		# 33
+
+Step 8:
+abcdeacbedccaedebcaecdebcaaccdebc
+       ^^^^^^^^                  vvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb	# 41
+
+Step 9:
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
+        ^^^^^^^^^                        vvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde				# 50
+
+Step 10:
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+         ^^^^^^^^^^                               vvvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd			# 60
+
+Step 11:        V-17th letter!!!
+abcdeacbedccaedeBcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+          ^^^^^^^^^^^
+         ^ - 10 until here (bc it's step 11) 
+                                                            vvvvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacBedeacc		# 71
+                                                                ^-65th letter
+
+index (1) = 65
+step = 11
+current_length = 71
+
+71 - 65 = 6 (0)
+
+step
+ 11  +  6  =  17 new index to consider
+---------------------
+
+index (1) = 17
+step = 5
+current_length = 20
+
+20 - 17 = 3
+
+step
+  5  + 3  =  8
+
+
+Password starting at 60th letter, 8 letters long:
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+                                                           ^^^^^^^^
+
+
