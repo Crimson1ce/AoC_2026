@@ -160,17 +160,11 @@ def part2(lines):
     # Just like in part 1, first deduce the knowable shapes
     deduce_shapes(grid)
 
-    # Count how many obstructions in total
-#    obstruction_count = sum(sum(1 if cell == '#' else 0 for cell in row) for row in grid)
-
-    # Subtract obstructions from total
-#    trace_count = ( len(grid) * len(grid[0]) ) - obstruction_count
-
     # Count the free cells
     free_count = sum(sum(1 if cell == '.' else 0 for cell in row) for row in grid)
 
 
-
+    # Check if indices are valid (within range)
     def is_valid(x, y):
         return x>=0 and y>=0 and x<len(grid) and y<len(grid[0])
 
@@ -188,7 +182,6 @@ def part2(lines):
 
                 # if it connects to something out of range, then it doesn't fit
                 if not is_valid(x, y):
-                    print(f"Connects to invalid side")
                     return False
 
                 # check if the neighbor in this direction connects back to here
@@ -197,7 +190,6 @@ def part2(lines):
 
                 # if connects to obstruction
                 if neighbor == '#':
-                    print(f"Connects to obstructed side")
                     return False
 
                 # if the neighboring cell does not connect back
@@ -224,13 +216,6 @@ def part2(lines):
     # keep count of how many traces in loop so far
     def find_loop(x, y, count):
 
-        print(f"Checking coordinate {(x, y)}")
-
-
-        # if count is equal to the free count, then we have filled every cell
-#        if count == free_count:
-#            return True
-
         # Two cases:
         #   1. Current cell is already known:  follow the traces
         #   2. Current cell is unknkown ('.'): try options that fit and recurse
@@ -238,20 +223,13 @@ def part2(lines):
         # unknown
         if grid[x][y] == '.':
 
-            print("The coordinate is a free cell!")
-            
             # free cell! try every shape that fits
-
             for shape in timings.keys():
-                print("Now trying shape", shape)
                 # check if this shape fits
                 if not check_fits(shape, x, y):
-                    print(f"Shape {shape} didn't fit :(")
                     # doesn't fit, try the next one
                     continue
 
-                print("Trying the shape", shape)
-                
                 # the shape fits! replace it on the grid
                 grid[x][y] = shape
                 
@@ -259,8 +237,6 @@ def part2(lines):
                 if count == free_count:
                     return True
                 
-                print(f"Shape {shape} did not work at {(x, y)}")
-
                 # it doesn't close the loop, keep following the trace
                 # do it by making a recursive call on this same cell
                 finished = find_loop(x, y, count)
@@ -268,7 +244,6 @@ def part2(lines):
                 if finished:
                     # we closed the loop down the line!
                     return True
-
 
             # none of the shapes worked, there was a mistake up the line
             # go back to being a free cell and return false after the branch
@@ -280,8 +255,6 @@ def part2(lines):
             # if both in visited set, we closed the loop too early
             # return false
 
-            print("The coordinate is already a known shape!")
-
             # keeps track of the cells visited on this function call
             path = deque()
 
@@ -289,9 +262,7 @@ def part2(lines):
 
             # follow the trace until we find a free cell
             while grid[x][y] != '.' and found_next:
-
-                print(f"\tAt coordinate {(x, y)}")
-
+                
                 # add to both visited set and the path
                 path.append((x, y))
                 visited.add((x, y))
@@ -300,40 +271,19 @@ def part2(lines):
 
                 # check which direction we have to go to
                 for direction, delta in directions.items():
-                    """
-                    print(directions)
-
-                    print(grid[x][y])
-                    print(direction, delta)
-                    print(opposite[direction])
-                    print(connects[opposite[direction]])
-                    print()
-                    """
-
-                    print("Trying to go", direction)
-            
                     # only check sides the current cell is connected to
                     if grid[x][y] not in connects[direction]:
-                        print("\tNot connected to that side...")
                         continue
 
                     next_x, next_y = x + delta[0], y + delta[1]
 
                     # if direction is invalid, skip it
                     if not is_valid(next_x, next_y):
-                        print("Should not print. Connected to edge????")
                         continue
 
                     # if the direction is already in visited
                     if (next_x, next_y) in visited:
-                        # first check if we have finished the loop
-#                        if count == free_count:
-#                            return True
-
-                        print("Connected to cell that has already been explored!")
-
-                        # otherwise...
-                        # it can either be the side we just came from...
+                        # otherwise, it can either be the side we just came from...
                         continue
 
                     # ...or the side we have to go to next
@@ -341,17 +291,7 @@ def part2(lines):
                     found_next = True
                     break
 
-                """
-                # No direction to go to from here
-                # Check if already done with the loop
-                if count == free_count:
-                    return True
-
-                # if not, then we return false
-                return False
-                """
             # being out of the loop means we found a free cell or hit a roadblock
-
             if found_next:
 
                 # function call with a free cell
@@ -360,14 +300,10 @@ def part2(lines):
                 if finished:
                     # The loop was closed successfully!
                     return True
-                else:
-                    print(f"Came back to coordinate {(x, y)}")
 
             # We hit a roadblock down the line, retrace our steps
             while path:
-                node = path.pop()
-                visited.remove(node)
-                print("Traced back from", node)
+                visited.remove(path.pop())
 
         return False
 
@@ -379,18 +315,13 @@ def part2(lines):
     flag = False
     for i in range(len(grid)):
         for j in range(len(grid[0])):
-            print(grid[i][j], "checking if valid")
             if grid[i][j] in timings.keys():
-                print("valid!")
                 x, y = i, j
                 flag = True
                 break
         if flag: break
 
-    print(f"Starting at {(x, y)}")
-
     find_loop(x, y, 0)
-
 
     # after closing the loop, calculate the time it will take to print
     printing_time = calculate_printing_time(grid)
