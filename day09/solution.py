@@ -41,7 +41,35 @@ timings = {
 }
 
 
-def deduce_shapes(grid):
+
+def print_grid(grid):
+    for row in grid:
+        print("".join(row))
+
+
+def calculate_printing_time(grid):
+    global timings
+
+    printing_time = 0
+
+    # time to calculate printing time
+    for row in range(len(grid)):
+        for col in range(len(grid[0])):
+            if grid[row][col] in timings:
+                # each row from top adds 1 to factor
+                # each col from left adds 1000 to factor
+                printing_time += timings[grid[row][col]] * (1 + row + (1000*col))
+
+    return printing_time
+
+
+def part1(lines):
+    global connects, opposite, directions
+
+    # separate each character to make a grid
+    grid = [
+        list(line) for line in lines
+    ]
 
     # keep track of any changes in the grid
     change_flag = True
@@ -116,38 +144,11 @@ def deduce_shapes(grid):
                     change_flag = True
 
     # finished determining knowable traces
-    # return
-
-
-def calculate_printing_time(grid):
-    global timings
-
-    printing_time = 0
-
-    # time to calculate printing time
-    for row in range(len(grid)):
-        for col in range(len(grid[0])):
-            if grid[row][col] in timings:
-                # each row from top adds 1 to factor
-                # each col from left adds 1000 to factor
-                printing_time += timings[grid[row][col]] * (1 + row + (1000*col))
-
-    return printing_time
-
-
-def part1(lines):
-    global connects, opposite, directions
-
-    # separate each character to make a grid
-    grid = [
-        list(line) for line in lines
-    ]
-
-    # find the shapes of the traces that cannot be anything else
-    deduce_shapes(grid)
 
     # calculate the time it will take to print the traces
     printing_time = calculate_printing_time(grid)
+
+#    print_grid(grid)
 
     return printing_time
 
@@ -157,174 +158,144 @@ def part2(lines):
 
     grid = [list(line) for line in lines]
 
-    # Just like in part 1, first deduce the knowable shapes
-    deduce_shapes(grid)
+    # keep track of any changes in the grid
+    change_flag = True
 
-    # Count the free cells
-    free_count = sum(sum(1 if cell == '.' else 0 for cell in row) for row in grid)
+    # stop when there are no changes
+    while change_flag:
+        # change the flag to False at the start of each round
+        change_flag = False
 
+        # iterate over the entire grid
+        for row in range(len(grid)):
+            for col in range(len(grid[0])):
 
-    # Check if indices are valid (within range)
-    def is_valid(x, y):
-        return x>=0 and y>=0 and x<len(grid) and y<len(grid[0])
-
-
-    # Custom function that checks if a trace fits in a specific grid space
-    def check_fits(shape, row, col):
-
-        for direction, delta in directions.items():
-
-            dx, dy = delta
-            x, y   = row + dx, col + dy
-
-            # check if given shape connects to this direction
-            if shape in connects[direction]:
-
-                # if it connects to something out of range, then it doesn't fit
-                if not is_valid(x, y):
-                    return False
-
-                # check if the neighbor in this direction connects back to here
-                # or if it is a free cell
-                neighbor = grid[x][y]
-
-                # if connects to obstruction
-                if neighbor == '#':
-                    return False
-
-                # if the neighboring cell does not connect back
-                if neighbor != '.' and neighbor not in connects[opposite[direction]]:
-                    return False
-        
-            else:
-                # if it doesn't connect, check if this direction
-                # connects to us (it shouldn't)
-                if is_valid(x, y):
-                    neighbor  = grid[x][y]
-                    if neighbor in connects[opposite[direction]]:
-                        return False
-
-        # passed every test case!
-        return True
-
-
-    visited = set()
-
-    # Find shapes for every trace so that the result is a closed loop
-    # Use recursion when more than one option available
-    # return True is a suitable arrangement found
-    # keep count of how many traces in loop so far
-    def find_loop(x, y, count):
-
-        # Two cases:
-        #   1. Current cell is already known:  follow the traces
-        #   2. Current cell is unknkown ('.'): try options that fit and recurse
-
-        # unknown
-        if grid[x][y] == '.':
-
-            # free cell! try every shape that fits
-            for shape in timings.keys():
-                # check if this shape fits
-                if not check_fits(shape, x, y):
-                    # doesn't fit, try the next one
+                # skip obstructions and already known cells
+                if grid[row][col] != '.': 
                     continue
 
-                # the shape fits! replace it on the grid
-                grid[x][y] = shape
-                
-                # check if this shape closes the loop
-                if count == free_count:
-                    return True
-                
-                # it doesn't close the loop, keep following the trace
-                # do it by making a recursive call on this same cell
-                finished = find_loop(x, y, count)
+                # check the four directions
+                # we can determine the trace on the current iff:
+                # 1 - There are only two adjacent cells that 
+                #     are free or pointing towards this one
+                # 2 - There are exactly two adjacent cells
+                #     pointing towards us
 
-                if finished:
-                    # we closed the loop down the line!
-                    return True
+                connected_sides = []
+                free_sides = []
 
-            # none of the shapes worked, there was a mistake up the line
-            # go back to being a free cell and return false after the branch
-            grid[x][y] = '.'
+                dirs = []
 
-        # known
-        else:
-            # go to the connection not yet in visited set
-            # if both in visited set, we closed the loop too early
-            # return false
-
-            # keeps track of the cells visited on this function call
-            path = deque()
-
-            found_next = True
-
-            # follow the trace until we find a free cell
-            while grid[x][y] != '.' and found_next:
-                
-                # add to both visited set and the path
-                path.append((x, y))
-                visited.add((x, y))
-
-                found_next = False
-
-                # check which direction we have to go to
                 for direction, delta in directions.items():
-                    # only check sides the current cell is connected to
-                    if grid[x][y] not in connects[direction]:
+                    dx, dy = delta
+                    x, y   = row + dx, col + dy
+
+                    # check if in bounds
+                    if x < 0 or y < 0 or x >= len(grid) or y >= len(grid[0]):
                         continue
 
-                    next_x, next_y = x + delta[0], y + delta[1]
+                    # skip if obstructed
+                    if grid[x][y] == '#': continue
 
-                    # if direction is invalid, skip it
-                    if not is_valid(next_x, next_y):
-                        continue
+                    # get the opposite direction to the one we're checking
+                    # because e.g. if we check to the right then that cell
+                    # should be pointing left
+                    opposite_direction = opposite[direction]
 
-                    # if the direction is already in visited
-                    if (next_x, next_y) in visited:
-                        # otherwise, it can either be the side we just came from...
-                        continue
+                    # check if free
+                    if grid[x][y] == '.':
+                        # add to free sides
+                        free_sides.append(direction)
+                    
+                    else:
 
-                    # ...or the side we have to go to next
-                    x, y = next_x, next_y
-                    found_next = True
-                    break
+                        adjacent = grid[x][y]
 
-            # being out of the loop means we found a free cell or hit a roadblock
-            if found_next:
+                        if adjacent in connects[opposite_direction]:
+                            # it connects to us
+                            connected_sides.append(direction)
 
-                # function call with a free cell
-                finished = find_loop(x, y, count + 1)
+                # we gathered all the sides that connect to the current cell
 
-                if finished:
-                    # The loop was closed successfully!
-                    return True
+                # if only two, we know which one it is
+                if len(connected_sides) == 2:
+                    dir1, dir2 = connected_sides
+                    grid[row][col] = connects[dir1].intersection(connects[dir2]).pop()
+                    change_flag = True
 
-            # We hit a roadblock down the line, retrace our steps
-            while path:
-                visited.remove(path.pop())
+                # if exactly two sides are connected/free
+                elif len(connected_sides) + len(free_sides) == 2:
+                    connected_sides.extend(free_sides)
+                    dir1, dir2 = connected_sides
+                    grid[row][col] = connects[dir1].intersection(connects[dir2]).pop()
+                    change_flag = True
 
-        return False
+                # add one rule for part 2
+                # if there is one connected side and two free sides
+                # follow the trace and check if we arrive to one of
+                # our free sides...
+                elif len(connected_sides) == 1 and len(free_sides) == 2:
+                    # follow the trace of the connected side
+                    trace_dir = directions[connected_sides[0]]
+                    trace = row + trace_dir[0], col + trace_dir[1]
+
+                    # keep track of where we came from to not turn back 
+                    previous = (row, col)
+
+                    # while there is still more trace to follow
+                    while grid[trace[0]][trace[1]] != '.':
+
+                        # check all directions to find the connected side
+                        for direction, delta in directions.items():
+                            dx, dy = delta
+
+                            if grid[trace[0]][trace[1]] not in connects[direction]:
+                                # trace does not go this way
+                                continue
+                            
+                            # pointing in this direction
+                            n_x, n_y = trace[0] + dx, trace[1] + dy
+
+                            if (n_x, n_y) == previous:
+                                # that's the cell we just came from
+                                continue
+
+                            # keep track of current cell before moving to the next
+                            previous = trace
+
+                            # if here, this is the direction of the next trace
+                            trace = (n_x, n_y)
+
+                    # after following the trace, check if one of the free spaces we had
+                    # originally found are at the end of the trace (early loops)
+                    delta_0 = directions[free_sides[0]]
+                    delta_1 = directions[free_sides[1]]
+                    free_space_0 = (row + delta_0[0], col + delta_0[1])
+                    free_space_1 = (row + delta_1[0], col + delta_1[1])
 
 
-    # Find an appropriate coordinate to start from!
-    # Needs to be a known shape
-    
-    x, y = 0, 0
-    flag = False
-    for i in range(len(grid)):
-        for j in range(len(grid[0])):
-            if grid[i][j] in timings.keys():
-                x, y = i, j
-                flag = True
-                break
-        if flag: break
+                    if free_space_0 == trace:
+                        # connect to the second free space
+                        connected_sides.append(free_sides[1])
+                        dir1, dir2 = connected_sides
+                        grid[row][col] = connects[dir1].intersection(connects[dir2]).pop()
+                        change_flag = True
 
-    find_loop(x, y, 0)
+                    elif free_space_1 == trace:
+                        # connect to the first free space
+                        connected_sides.append(free_sides[0])
+                        dir1, dir2 = connected_sides
+                        grid[row][col] = connects[dir1].intersection(connects[dir2]).pop()
+                        change_flag = True
+                # finished trace-following case
 
-    # after closing the loop, calculate the time it will take to print
+
+    # finished determining knowable traces
+
+    # calculate the time it will take to print the traces
     printing_time = calculate_printing_time(grid)
+
+#    print_grid(grid)
 
     return printing_time
 
