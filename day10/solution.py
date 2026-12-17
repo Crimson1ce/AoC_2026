@@ -1,6 +1,7 @@
+from heapq import heappush, heappop
 from collections import deque
 from pathlib import Path
-import time, sys
+import time, sys, heapq
 
 HERE = Path(__file__).parent 
 
@@ -48,7 +49,7 @@ def find_shelter(region: list[list[str]], robot: tuple[int, int]):
 
     while queue:
 
-        current = queue.pop()
+        current = queue.popleft()
         curr_x, curr_y  = current
         count = visited[current]
 
@@ -74,7 +75,7 @@ def find_shelter(region: list[list[str]], robot: tuple[int, int]):
             visited[(next_x, next_y)] = count + 1
             queue.append((next_x, next_y))
 
-    # if here, did not fing shelter : (
+    # if here, did not find shelter : (
     return False
 
 
@@ -165,7 +166,7 @@ def record_distance_to_shelters(region, shelters):
 
         while queue:
 
-            current = queue.pop()
+            current = queue.popleft()
             curr_x, curr_y  = current
             distance = distance_to_shelter[current]
 
@@ -198,18 +199,99 @@ def record_distance_to_shelters(region, shelters):
 def broadcast_search(region, robots, shelters, distances):
     """Will perform A* on the search space and find the sequence
        with least instructions to get the robots to safety."""
+
+    global directions, CRYSTAL
     
     # how does A* go again?
-    # kinda like bfs but uses distance + heuristic to move around
+    # kinda like DIJKSTRA'S but uses distance + heuristic to move around
 
     # first, robots should be modifiable (currently a list of tuples)
     robots = [list(robot) for robot in robots]
 
     # keep track of visited nodes
     # I still need to figure out what exactly will go in visited
-    visited = dict()    # I think a dictionary makes sense to keep track of parent
+    # I think a dictionary makes sense to keep track of how many
+    # steps we've taken (we don't actually need to recreate the 
+    # path)
+    visited = dict()
 
-    # keep track of nodes
+    # the keys of visited should be tuples of tuples???
+    # a rx2 tuple where r is the number of subregions in this region
+    # (there is one robot per subregion)
+    def to_tuple(robot_list):
+        return tuple(tuple(robot) for robot in robot_list)
+
+    # have a queue for exploration
+    # need a priority queue, use a heap
+    heap = []  # list that will be used as heap
+
+    # add the first node (starting positions for all robots)
+    start = to_tuple(robots)
+    heappush(heap, (0, 0, start))   # priority, cost, node
+
+    # we also need to keep track of total cost to get to the current node
+    # that's why heuristic should never overestimate! there is no node relaxation
+    visited[start] = 0  # already here so cost is 0
+
+    while heap:
+
+        # this is a list of all the robot positions
+        # first returned argument is the priority
+        _, count, robot_positions = heappop(heap)
+
+        # check if this count is still the best in the dictionary
+        # if a lower number is found, means we found a cheaper
+        # path later on, and this one is obsolete
+        if count > visited[robot_positions]:
+            continue
+
+
+        # go to every available combination from here
+        for direction in directions:        # each direction is (dx, dy)
+
+            # need to get current robots in list form
+            robots = list(robot_positions)
+
+            dx, dy = direction
+
+            # all robots move in the same direction
+            for i in range(len(robots)):
+                # attempt to move in that direction
+                # otherwise, stay there
+                x2, y2 = robots[i][0] + dx, robots[i][1] + dy
+
+                if region[x2][y2] != CRYSTAL:
+                    # can move there so change coords
+                    robots[i] = (x2, y2)
+
+            # robots are now moved according to the direction (or not)
+            # convert back to tuple
+            robots = to_tuple(robots)
+
+            # check if this combination was already explored
+            # and if it was, check if we already have a better
+            # path, and if so, ignore this one
+            if robots in visited and visited[robots] <= count:
+                continue
+
+            # it hasn't been explored (or better than before), so save it
+            visited[robots] = count + 1
+
+            # also add it to priority queue based on
+            # the distance traveled to it (count + 1)
+            # plus the heuristic (max dist to shelter)
+            heuristic = max(distances[(x, y)] for x, y in robots)
+
+            # if all the robots are in the shelters
+            if heuristic == 0:
+                return count + 1
+
+            #               priority               cost       node
+            heappush(heap, (count + 1 + heuristic, count + 1, robots))
+
+    # loop finished, did not find goal state : (
+    return False
+
 
 def part2(regions):
     """I knew part 2 was gonna be this :,)"""
@@ -249,19 +331,18 @@ def part2(regions):
         shelters = locate_shelters(region)
 
         # After finding the robots, do BFS starting at
-        # each robot and record the distance to the shelter
+        # each shelter and record the distance to every coordinate
         distances = record_distance_to_shelters(region, shelters)
 
-        region_count = 0
 
-        min_instructions = broadcast_search(region, robots, shelter, distances)
+        min_instructions = broadcast_search(region, robots, shelters, distances)
 
         if min_instructions:
-            region_count += min_instructions
+            print(f"Minimum instructions for region is: {min_instructions}")
         else:
             print("kill everything again")
 
-        min_per_region.append(region_count)
+        min_per_region.append(min_instructions)
 
     product = 1
     
