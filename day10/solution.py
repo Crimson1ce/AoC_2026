@@ -27,27 +27,23 @@ CRYSTAL = '#'
 SHELTER = 'S'
 
 
+directions = [
+    ( 1,  0),   # down
+    ( 0,  1),   # right
+    (-1,  0),   # up
+    ( 0, -1)    # left
+]
 
 def find_shelter(region: list[list[str]], robot: tuple[int, int]):
     """Finds the minimum number of instructions (min distance) 
     from a single robot to its designated shelter using BFS."""
 
-    global ROBOT, PATH, CRYSTAL, SHELTER
-
-    directions = [
-            ( 1,  0),   # down
-            ( 0,  1),   # right
-            (-1,  0),   # up
-            ( 0, -1)    # left
-            ]
+    global ROBOT, PATH, CRYSTAL, SHELTER, directions
 
     queue = deque()
     queue.append(robot)
 
     visited = {robot: 0}
-
-#    def in_range(x, y):
-#        return x >= 0 and y >= 0 and x < len(region) and y < len(region[0])
 
 
     while queue:
@@ -83,6 +79,15 @@ def find_shelter(region: list[list[str]], robot: tuple[int, int]):
 
 
 
+def locate_robots(region: list[list[str]]):
+    robots = []
+    for r, row in enumerate(region):
+        for c, cell in enumerate(row):
+            if cell == ROBOT:
+                robots.append((r, c))
+    return robots
+
+
 def part1(regions):
 
     global ROBOT, PATH, CRYSTAL, SHELTER
@@ -99,13 +104,8 @@ def part1(regions):
 
     for region in regions:
 
-        robots = []
-
         # First find where all the robots @ (hehe)
-        for r, row in enumerate(region):
-            for c, cell in enumerate(row):
-                if cell == ROBOT:
-                    robots.append((r, c))
+        robots = locate_robots(region)
 
         # After finding the robots, do BFS starting at
         # each robot and record the distance to the shelter
@@ -130,9 +130,145 @@ def part1(regions):
     return product
 
 
-def part2(lines):
-    # TODO: solve part 2
-    return None
+def locate_shelters(region: list[list[str]]):
+    shelters = []
+    for r, row in enumerate(region):
+        for c, cell in enumerate(row):
+            if cell == SHELTER:
+                shelters.append((r, c))
+    return shelters
+
+
+def record_distance_to_shelters(region, shelters):
+    """This method performs BFS from each shelter in a region
+       and records the minimum distance of every cell to the
+       nearest shelter."""
+
+    global directions
+
+    # keep a dictionary with those distances
+    distance_to_shelter = dict()
+
+    # technically could also use a grid of the same
+    # size as the region instead of a dictionary,
+    # but crystals might account for over 50% of all
+    # of the region
+
+    for shelter in shelters:
+        # first add the shelter to the dicitonary
+        # in the form of (x, y)
+        distance_to_shelter[shelter] = 0
+
+        # start the queue for bfs and add shelter
+        queue = deque()
+        queue.append(shelter)
+
+        while queue:
+
+            current = queue.pop()
+            curr_x, curr_y  = current
+            distance = distance_to_shelter[current]
+
+            # iterate over each neighbor of the current space
+            for dx, dy in directions:
+
+                # get the corresponding coordinates
+                next_x, next_y = curr_x + dx, curr_y + dy
+
+                # unlike before, don't stop if we
+                # find the robot: need to map the
+                # alternative routes available
+
+                # check if can go here
+                if region[next_x][next_y] == CRYSTAL:
+                    continue
+                
+                # check if already visited there
+                if (next_x, next_y) in distance_to_shelter:
+                    continue
+
+                # mark as visited and add to queue!
+                distance_to_shelter[(next_x, next_y)] = distance + 1
+                queue.append((next_x, next_y))
+
+    # if here, we have finished mapping the whole region
+    return distance_to_shelter
+
+
+def broadcast_search(region, robots, shelters, distances):
+    """Will perform A* on the search space and find the sequence
+       with least instructions to get the robots to safety."""
+    
+    # how does A* go again?
+    # kinda like bfs but uses distance + heuristic to move around
+
+    # first, robots should be modifiable (currently a list of tuples)
+    robots = [list(robot) for robot in robots]
+
+    # keep track of visited nodes
+    # I still need to figure out what exactly will go in visited
+    visited = dict()    # I think a dictionary makes sense to keep track of parent
+
+    # keep track of nodes
+
+def part2(regions):
+    """I knew part 2 was gonna be this :,)"""
+
+    global ROBOT, PATH, CRYSTAL, SHELTER
+
+    min_per_region = []
+
+
+    # got some insight from reddit to try A*
+    # a little unsure of how to do it but it's fine
+
+
+    # A* needs a heuristic: estimate of the distance
+    # to the goal. It's IMPORTANT that the heuristic
+    # never overestimates the distance to goal, only
+    # underestimates or perfectly estimates
+
+    # IDEA: use BFS like in part 1 but start from the
+    # shelters instead... keep the distance to each
+    # cell, that is the shortest distance possible to
+    # each shelter. For A*, we need an estimate of
+    # the distance (# of steps needed to get ALL robots
+    # to safety) which is at least as many as any one
+    # of the distances from the robots to their shelter
+    # so just use the MAX of those shelter distances
+
+    # list to keep the instructions per region
+    min_per_region = []
+
+    for region in regions:
+
+        # First find where all the robots @ (hehe)
+        robots = locate_robots(region)
+        
+        # This time we also need to find the shelters
+        shelters = locate_shelters(region)
+
+        # After finding the robots, do BFS starting at
+        # each robot and record the distance to the shelter
+        distances = record_distance_to_shelters(region, shelters)
+
+        region_count = 0
+
+        min_instructions = broadcast_search(region, robots, shelter, distances)
+
+        if min_instructions:
+            region_count += min_instructions
+        else:
+            print("kill everything again")
+
+        min_per_region.append(region_count)
+
+    product = 1
+    
+    for number in min_per_region:
+        product *= number
+
+    return product
 
 
 def run_timed(label, func, data):
