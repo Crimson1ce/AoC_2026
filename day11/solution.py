@@ -80,6 +80,13 @@ def part2(lines):
         else:
             print("Claim is NOT true for this id:", claim)
 
+    # Thought process
+    # The possible location IDs are unconstrained integers
+    # meaning they can be any number (negative or positive) 
+    # This means I shouldn't go over every possible input
+    # to see which ones return the right value, but rather
+    # I probably need to work backwards from the answer to
+    # reason out what the possible inputs are
     return None
 
 
