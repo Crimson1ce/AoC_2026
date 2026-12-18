@@ -1,15 +1,17 @@
 from heapq import heappush, heappop
 from collections import deque
 from pathlib import Path
-import time, sys, heapq
+import time
+import sys
 
-HERE = Path(__file__).parent 
+HERE = Path(__file__).parent
+
 
 def read_input(filename="input.txt"):
-    """Return the puzzle input as a list of lines (trailing newline stripped)."""
+    """Return the puzzle input as a list of lines (newline stripped)."""
     lines = (HERE/filename).read_text().strip().splitlines()
 
-    regions = [[]] 
+    regions = [[]]
 
     for line in lines:
         if line == '':
@@ -35,6 +37,7 @@ directions = [
     ( 0, -1)    # left
 ]
 
+
 def find_shelter(region: list[list[str]], robot: tuple[int, int]):
     """Finds the minimum number of instructions (min distance) 
     from a single robot to its designated shelter using BFS."""
@@ -46,9 +49,7 @@ def find_shelter(region: list[list[str]], robot: tuple[int, int]):
 
     visited = {robot: 0}
 
-
     while queue:
-
         current = queue.popleft()
         curr_x, curr_y  = current
         count = visited[current]
@@ -66,7 +67,7 @@ def find_shelter(region: list[list[str]], robot: tuple[int, int]):
             # check if can go here
             if region[next_x][next_y] == CRYSTAL:
                 continue
-            
+
             # last, check if already visited there
             if (next_x, next_y) in visited:
                 continue
@@ -204,9 +205,41 @@ def broadcast_search(region, robots, shelters, distances):
     
     # how does A* go again?
     # kinda like DIJKSTRA'S but uses distance + heuristic to move around
+    
+    # number every open cell
+    cells = [(r, c) for r, row in enumerate(region)
+                    for c, ch in enumerate(row) if ch != CRYSTAL]
+    index = {pos: i for i, pos in enumerate(cells)}
+    N = len(cells)
 
-    # first, robots should be modifiable (currently a list of tuples)
-    robots = [list(robot) for robot in robots]
+    # move[i][d] = where a robot in cell i ends up after direction d
+    move = []
+    for (r, c) in cells:
+        row = []
+        for dr, dc in directions:
+            # .get(..., default): if it's a wall, stay in the same cell
+            row.append(index.get((r + dr, c + dc), index[(r, c)]))
+            # using append means the directions will use indices 0-3 in the same order they appear
+        move.append(row)
+
+    # distance to shelter, looked up by cell number
+    dist = [distances[pos] for pos in cells]
+
+    R = len(robots)
+
+    # encoder and decoder functions for converting the current positions of
+    # all the robots (indices) into a single number (state)
+    def encode(idxs):
+        state = 0
+        for i in idxs:
+            state = state * N + i
+        return state
+
+    def decode(state):
+        idxs = [0] * R
+        for k in range(R - 1, -1, -1):
+            state, idxs[k] = divmod(state, N)
+        return idxs
 
     # keep track of visited nodes
     # I still need to figure out what exactly will go in visited
@@ -215,18 +248,16 @@ def broadcast_search(region, robots, shelters, distances):
     # path)
     visited = dict()
 
-    # the keys of visited should be tuples of tuples???
-    # a rx2 tuple where r is the number of subregions in this region
-    # (there is one robot per subregion)
-    def to_tuple(robot_list):
-        return tuple(tuple(robot) for robot in robot_list)
+    # the keys of visited should NOW be a single number: the state
+    # the state is unique for a specific combination of robot positions
+    # and can be obtained from the list of indices using the function 'encode'
 
     # have a queue for exploration
     # need a priority queue, use a heap
     heap = []  # list that will be used as heap
 
     # add the first node (starting positions for all robots)
-    start = to_tuple(robots)
+    start = encode(index[tuple(robot_coords)] for robot_coords in robots)
     heappush(heap, (0, 0, start))   # priority, cost, node
 
     # we also need to keep track of total cost to get to the current node
@@ -235,61 +266,55 @@ def broadcast_search(region, robots, shelters, distances):
 
     while heap:
 
-        # this is a list of all the robot positions
         # first returned argument is the priority
-        _, count, robot_positions = heappop(heap)
+        _, count, state = heappop(heap)
+
+        # before, third argument was robot_positions
+        # now, it is state, and we can get robot positions using 'decode'
+        # don't decode until after the check, though
 
         # check if this count is still the best in the dictionary
         # if a lower number is found, means we found a cheaper
         # path later on, and this one is obsolete
-        if count > visited[robot_positions]:
+        if count > visited[state]:
             continue
 
+        # current is the list of robot indices
+        current = decode(state)
 
         # go to every available combination from here
-        for direction in directions:        # each direction is (dx, dy)
+        for d in range(len(directions)):        # each direction is (dx, dy)
+    
+            # get the resulting index of moving in this direction
+            # for every robot
+            moved = [move[i][d] for i in current]
 
-            # need to get current robots in list form
-            robots = list(robot_positions)
-
-            dx, dy = direction
-
-            # all robots move in the same direction
-            for i in range(len(robots)):
-                # attempt to move in that direction
-                # otherwise, stay there
-                x2, y2 = robots[i][0] + dx, robots[i][1] + dy
-
-                if region[x2][y2] != CRYSTAL:
-                    # can move there so change coords
-                    robots[i] = (x2, y2)
-
-            # robots are now moved according to the direction (or not)
-            # convert back to tuple
-            robots = to_tuple(robots)
+            # use those indices to get the next state
+            nxt_state = encode(moved)
 
             # check if this combination was already explored
             # and if it was, check if we already have a better
             # path, and if so, ignore this one
-            if robots in visited and visited[robots] <= count:
+            if nxt_state in visited and visited[nxt_state] <= count + 1:
                 continue
 
             # it hasn't been explored (or better than before), so save it
-            visited[robots] = count + 1
+            visited[nxt_state] = count + 1
 
             # also add it to priority queue based on
             # the distance traveled to it (count + 1)
             # plus the heuristic (max dist to shelter)
-            heuristic = max(distances[(x, y)] for x, y in robots)
+            # p.s. dist is distances but using indices
+            heuristic = max(dist[i] for i in moved)
 
             # if all the robots are in the shelters
             if heuristic == 0:
                 return count + 1
 
             #               priority               cost       node
-            heappush(heap, (count + 1 + heuristic, count + 1, robots))
+            heappush(heap, (count + 1 + heuristic, count + 1, nxt_state))
 
-    # loop finished, did not find goal state : (
+    # loop finished, did not find goal state :(
     return False
 
 
@@ -336,11 +361,6 @@ def part2(regions):
 
 
         min_instructions = broadcast_search(region, robots, shelters, distances)
-
-        if min_instructions:
-            print(f"Minimum instructions for region is: {min_instructions}")
-        else:
-            print("kill everything again")
 
         min_per_region.append(min_instructions)
 
