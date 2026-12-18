@@ -1,0 +1,14 @@
+This thoughts file is being written a few days after I solved day 9.
+
+I'm still not very satisfied with the current part 2 solution. I understand
+why the added condition is useful, and partly why it works at all, but I
+still lack the understanding of why it is sufficient to figure out the 
+solution to the puzzle.
+
+I think I want to try and solve it a different way. Back when I was first
+solving it I had a thought that I ended up not going for, which was to use
+a Union-Find to detects loops smaller than the entire board, which might
+be also used in a similar way to the current solution of having the added
+condition of following a trace when faced with two free space options, one
+connection, and a wall. But I might or might not do this, depending on my
+available time and interest in still solving this.

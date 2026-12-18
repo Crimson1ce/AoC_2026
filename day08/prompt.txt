@@ -14,66 +14,67 @@ For example, suppose you had the following situation:
 Seed: abcde
 Password start: 60
 Password length: 8
+
 First, use the algorithm to extend the seed until it is long enough to contain the password. In this diagram, ^ points at the letters that are about to be copied, and v points at where those letters ended up (in reverse order) after that step completed:
 
 Step 1:
-abcde		# length 5 originally
+abcde
 ^    v
-abcdea		# length 6
+abcdea
 
 Step 2:
 abcdea
  ^^   vv
-abcdeacb	# length 8
+abcdeacb
 
 Step 3:
-  # at index 2
-abcdeacb  #
+abcdeacb
   ^^^   vvv
-abcdeacbedc	# length 11
+abcdeacbedc
 
 Step 4:
 abcdeacbedc
    ^^^^    vvvv
-abcdeacbedccaed		# length 15
+abcdeacbedccaed
 
 Step 5:
 abcdeacbedccaed
     ^^^^^      vvvvv
-abcdeacbedccaedebcae	# length 20
-
-Step 6:   #
 abcdeacbedccaedebcae
-     ^^^^^^         #vvvvv
-abcdeacbedccaedebcaecdebca	# length 26
+
+Step 6:
+abcdeacbedccaedebcae
+     ^^^^^^         vvvvvv
+abcdeacbedccaedebcaecdebca
 
 Step 7:
 abcdeacbedccaedebcaecdebca
       ^^^^^^^             vvvvvvv
-abcdeacbedccaedebcaecdebcaaccdebc	# length 33
+abcdeacbedccaedebcaecdebcaaccdebc
 
 Step 8:
 abcdeacbedccaedebcaecdebcaaccdebc
        ^^^^^^^^                  vvvvvvvv
-abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb	# length 41
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
 
 Step 9:
 abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
         ^^^^^^^^^                        vvvvvvvvv
-abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde	# length 50
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
 
 Step 10:
 abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
          ^^^^^^^^^^                               vvvvvvvvvv
-abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd	# length 60
-
-Step 11:	    #
 abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
-          ^^^^^^^^^^^                                       #vvvvvvvvvv
-abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc		# length 71
+
+Step 11:
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+          ^^^^^^^^^^^                                       vvvvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+
 Once the string is long enough to contain the password, it can be read from the string based on the "Password start" and "Password length" parameters:
 
-Password starting at 60th letter, 8 letters long:	    #
+Password starting at 60th letter, 8 letters long:
 abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
                                                            ^^^^^^^^
 So, in this example, the password is dceacbed.
@@ -81,8 +82,6 @@ So, in this example, the password is dceacbed.
 Using the seed, password start, and password length given to you by the Elves, what is the password?
 
 Your puzzle answer was gvcnrpvcfwrngvcn.
-
-The first half of this puzzle is complete! It provides one gold star: *
 
 --- Part Two ---
 The pass facility warden says the pass password word does not pass. The Elves look worried for a moment, but then realize they forgot to tell you about a recent change to the security protocol:
@@ -94,6 +93,9 @@ So, using the same example as before:
 Seed: abcde
 Password start: 60
 Password length: 8
+
 The actual password start value you would need to use in this example is 100000000000060. After running the string extension algorithm a bit longer, you can find the correct password in the extended string by looking at the 8 letters starting with the 100000000000060th letter: edebcaac.
 
 Add 100000000000000 to your password start. What is the new password?
+
+Your puzzle answer was gnfwrrncvgnfrpvg.

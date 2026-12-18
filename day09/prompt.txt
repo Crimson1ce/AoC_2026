@@ -16,6 +16,7 @@ F connects to the tile below it and the tile to the right.
 7 connects to the tile below it and the tile to the left.
 L connects to the tile above it and the tile to the right.
 J connects to the tile above it and the tile to the left.
+
 Every tile on this side of the mainboard is supposed to be either an obstruction or a trace; you just need to figure out what the damaged traces are supposed to be. Fortunately, if you can figure out the traces, the ice cream parlor has a PCB printer you can use to make a replacement mainboard.
 
 You aren't sure why, but on this side of the mainboard, traces always seem to connect in exactly two directions. (There are no T-shaped junctions, for example.) With that knowledge, you should be able to work out what some of the damaged traces must be!
@@ -28,6 +29,7 @@ F...F.
 L..7..
 ......
 ...#..
+
 This mainboard has many damaged traces, but there are a few damaged traces that could only possibly be a single shape. For instance, the top left corner must be an F shape, since there is no trace above it or to its left:
 
 F..#..
@@ -36,6 +38,7 @@ F...F.
 L..7..
 ......
 ...#..
+
 Similarly, the damaged trace just left of the topmost obstruction must be a 7 shape, since it can't connect to anything above it, nor can it connect to an obstruction:
 
 F.7#..
@@ -44,6 +47,7 @@ F...F.
 L..7..
 ......
 ...#..
+
 Now, there is enough information to deduce the shape of the trace between those two: it must be a - shape, since there are already two adjacent traces connecting to it:
 
 F-7#..
@@ -52,6 +56,7 @@ F...F.
 L..7..
 ......
 ...#..
+
 Continuing in this way, deduce the shape of as many of the damaged traces as you can. In this example, you would end up with this:
 
 F-7#F7
@@ -60,6 +65,7 @@ F..JF.
 L..7..
 F.....
 L-J#LJ
+
 The Elves are worried about how long the new mainboard will take to print. Each trace requires a different number of microseconds to print:
 
 | takes 2 microseconds to print.
@@ -68,6 +74,7 @@ F takes 5 microseconds to print.
 7 takes 7 microseconds to print.
 L takes 11 microseconds to print.
 J takes 13 microseconds to print.
+
 However, these are only the base print times; to find the actual print time of a tile, you need to multiply the base print time by the tile's position factor. The position factor starts at 1; it goes up by 1 for each tile between this tile and the top edge of the board, and it goes up by 1000 for each tile between this tile and the left edge of the board.
 
 So, the print time of a tile in the top-left corner would be multiplied by a position factor of 1 (1 + 0 + 0), whereas the print time of a tile in the bottom-right corner of a board which is 26 tiles tall and 3 tiles wide would be multiplied by a position factor of 2026 (1 + 25 + 2000). (If that bottom-right tile were a J shape, it would take a total of 26338 microseconds (13 * 2026) to print that one trace.)
@@ -79,6 +86,7 @@ This tiny mainboard would take 50104 microseconds to print:
 F-7
 |#|
 L-J
+
 This larger mainboard has a lot of damaged traces:
 
 ..........
@@ -91,6 +99,7 @@ L...#...-.
 |.........
 ..||..-.-.
 ..........
+
 After deducing the shapes of as many traces as possible, this resulting mainboard would take 1853455 microseconds to print:
 
 F7F-.....7
@@ -103,6 +112,7 @@ F..JF-.F7|
 |||F...JLJ
 ||||..---7
 LJLJL----J
+
 Deduce the shapes of as many damaged traces as you can on the soft serve machine's mainboard. How many microseconds would it take to print a partially-repaired mainboard with as many traces as you can deduce?
 
 Your puzzle answer was 7917554176.
@@ -120,6 +130,7 @@ F..JF.
 L..7..
 F.....
 L-J#LJ
+
 You can repair the rest of the damaged traces to make a single closed loop like this:
 
 F-7#F7
@@ -128,6 +139,7 @@ FJLJFJ
 L7F7L7
 FJ|L7|
 L-J#LJ
+
 Printing the above mainboard would take 662985 microseconds.
 
 The larger example mainboard from above can be repaired like this:
@@ -142,6 +154,9 @@ F--JF-7F7|
 |||F7|LJLJ
 |||||L---7
 LJLJL----J
+
 This larger mainboard would take 2663193 microseconds to print.
 
 Figure out how to fully repair every damaged trace in the soft serve machine's mainboard. How many microseconds would it take to print?
+
+Your puzzle answer was 8650695882.

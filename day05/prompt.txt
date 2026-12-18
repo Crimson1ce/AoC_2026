@@ -36,5 +36,8 @@ Starting from 0, you could obtain the following numbers with at most three butto
 819: [9][*9][9]
 891: [9][9][*9]
 999: [9][9][9]
+
 The sum of all of these numbers (counting each distinct number only once) is 4268.
 Considering just the buttons on the Elves' fancy microwave, what is the sum of every number reachable in at most three button presses?
+
+Your puzzle answer was 41211994.
