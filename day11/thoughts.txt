@@ -133,3 +133,56 @@ conclusion, but with a different configuration, some of the possible results
 could fulfill the condition while others don't. I'm still trying to think
 if there can be a case where the condition has to have been met (kind of
 the opposite of the case above, where the condition couldn't have been met)
+
+Fourth to last instruction:
+acc' = 4765 - acc if acc < 2382
+
+Rewrite the first part:
+acc = 4765 - acc'
+
+(1) 2384 - condition was met
+
+acc = 4765 - 2384
+acc = 2381 (condition acc < 2382 is met!)
+
+(2) 2385 - condition was met
+
+acc = 4765 - 2385
+acc = 2380 (condition acc < 2382 is met!)
+
+(3) 2384 - condition was NOT met
+
+predecessor was 2384, so condition (acc < 2382)
+successor is what we had, 2384
+
+(4) 2385 - condition was NOT met
+
+predecessor was 2385, so condition (acc < 2382)
+successor is what we had, 2385
+
+This generates 4 possible predecessors:
+(2380, 2381, 2384, 2385)
+
+I have another insight. If I tested the condition with the current options,
+and any of them fulfill the condition, that means that those options could 
+not have come from skipping the instruction, because they meet the condition
+and it must have been met. Now, if I simulate the instruction backwards and 
+get a result that couldn't have met the condition, that tells me that neither
+of the situations could've happened and I should just scratch this number 
+from the possibilities.
+
+thought experiment:
+acc = 4765 - acc' if acc < 3000
+
+but all the ones we have rn are < 3000 so there is no way the condition didn't
+apply so only two predecessors would come out of that
+
+So what I'm seeing here is if the successor we already have meets the condition,
+we can only get a predecessor from applying the instruction.
+
+If the predecessor we get after simulating the instruction does not meet the 
+condition, then we can only get a predecessor from not applying the instruction.
+
+But if both of those happen, then there is no predecessor for the given successor.
+
+I think I have enough to write a solution.
