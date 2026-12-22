@@ -64,24 +64,17 @@ def part1(lines):
     return run_logistics_software(PI_ITEM_NUMBER, lines)
 
 
-def infer_location_ids(number_id, instructions):
-    """Simulates the software logic in reverse to find possible
-       location IDs that generate the given number ID."""
+def parse_instructions(instructions):
+    """Parse in the instructions to not have to do it in
+       real time later. Returns a list with the elements
+       of the instructions."""
     
-    acc = number_id
+    # keep a list for the parsed instructions
+    parsed = [None] * len(instructions)
 
-    # need to keep a track of the current successors
-    # so we can determine the predecessors
+    for i, instruction in enumerate(instructions):
 
-    successors = [acc]
-    print("Starting with:", successors, "Going backwards.")
-
-    for i, instruction in enumerate(instructions[::-1]):
-        
-        # Check if there is a condition
-        # If not, we can just simulate the instruction
-
-        # get rid of 'acc = ' since it is not needed
+        # get rid of 'acc = ' since it is superfluous
         instruction = instruction[6:]
 
         # check if it has a conditional
@@ -91,84 +84,121 @@ def infer_location_ids(number_id, instructions):
         if len(instr) > 1:
             cond = instr[1]
         instr = instr[0]
-        
 
-        # the instruction will be in one of two formats:
+        parsed_instruction = None
+        parsed_condition = False
+
+        # if there is a condition, it has to be met
+        if cond:
+
+            # check inequality type
+            # cond will always be of the form:
+            # 'acc > Y' or 'acc < Y'
+            less_than = cond[4] == '<'
+
+            threshold = int(cond[6:])   # Y
+
+            # Since there is actually a condition,
+            # replace value of parsed_condition
+            parsed_condition = (less_than, threshold)
+
+        
+        # instruction will be in one of two formats:
         # 'acc + number' or 'number - acc'
-        number = 0
         addition_flag = True
         if instr[4] == '+':
-            # acc' = acc  + number rewrites into:
-            # acc  = acc' - number
             number = int(instr[6:])
         else:
-            # acc' = number - acc  rewrites into:
-            # acc  = number - acc'
             number = int(instr[:-6])
             addition_flag = False
 
-        # in both cases, acc' represents the successor we already have
-        # while acc represents the predecessors we're trying to get
+        parsed_instruction = (addition_flag, number)
+
+        parsed[i] = (parsed_instruction, parsed_condition)
+
+    return parsed
 
 
-        if not cond:        # if there is no condition
-            
-            # predecessors is successors after processing
-            # successors = [ succ - number if addition_flag else number - succ for succ in successors ]
+def infer_location_ids(number_id, instructions, index = None):
+    """Simulates the software logic in reverse to find possible
+       location IDs that generate the given number ID.
+       The instructions are not strings, but rather a list where
+       each element represents a parsed instruction in the form:
 
-            # could also change the ternary expression to multiply by -1 or 1 lmao
-            successors = [ (succ - number) * (1 if addition_flag else -1) for succ in successors ]
+           (instruction, condition)
 
-            print(f"After {i}-th to last instruction, candidate list is: {len(successors)}")
+       instruction is always of the form:
+           (addition_flag, number)  -   addition_flag is a boolean
+       conditions can be of two forms:
+           False                    -   when there is no condition
+           (less_than, threshold)   -   there is a conditions, less_than is a boolean
+    """
 
-            continue
+    if index == -1:     # went over every single instruction
+        return 1
 
+    # if index == None, we start from the end
+    if index is None:
+        index = len(instructions) - 1
+    
+    # The current candidate to consider
+    successor = number_id
 
-        predecessors = set()
+    # The idea is: won't keep track of all successors at
+    # the same time, but rather, use a recursive approach
+    # to return the total number of possible top-level
+    # predecessors
+
+    # will not iterate over all instructions, but just
+    # consider the instruction at the given index
+
+    instruction, condition = instructions[index]    # instructions are already parsed
+
+    addition_flag, number = instruction
+
+    # Check if there is a condition
+    # if not, the answer is straightforward
+    # an optimization could include changing it to
+    # an iteration while there are no conditions and
+    # only making a recursive call when there is
+    if not condition:
+        # simulate the instruction and recur
+        predecessor = (successor - number) * (1 if addition_flag else -1)
+
+        return infer_location_ids(predecessor, instructions, index - 1)
+
+    # there is a condition, so there may be at most two recursive calls
+    less_than, threshold = condition
+
+    predecessors = [] 
+
+    succ_meet_cond = successor < threshold if less_than else successor > threshold
+
+    # if the successor does NOT meet the condition
+    if not succ_meet_cond: 
         
+        # then successor is also a valid predecessor 
+        predecessors.append(successor)
 
-        # we already know the condition exists
-        less_than = True
+    # simulate the instruction to get predecessor
+    predecessor = (successor - number) * (1 if addition_flag else -1)
 
-        # check inequality type
-        # cond will always be of the form:
-        # 'acc > Y' or 'acc < Y'
-        if cond[4] == '>':
-            less_than = False
+    pred_meet_cond = predecessor < threshold if less_than else predecessor > threshold
 
-        threshold = int(cond[6:])   # Y
+    # if the predecessor DOES meet the condition
+    if pred_meet_cond: 
+        
+        # then predecessor is valid
+        # need to check it's not repeated
+        predecessors.append(predecessor)
 
-        # what we have to do might be different for each successor
-        for succ in successors:
+    total = 0
 
-            succ_meet_cond = succ < threshold if less_than else succ > threshold
+    # make a recursive call for each predecessor in the list, which is at most 2
+    for pred in predecessors:
+        total += infer_location_ids(pred, instructions, index-1)
 
-            # if the successor does NOT meet the condition
-            if not succ_meet_cond: 
-                
-                # then successor is also a valid predecessor 
-                predecessors.add(succ)
-
-            # simulate the instruction to get predecessor
-            pred = (succ - number) * (1 if addition_flag else -1)
-
-            pred_meet_cond = pred < threshold if less_than else pred > threshold
-
-            # if the predecessor DOES meet the condition
-            if pred_meet_cond: 
-                
-                # then predecessor is valid
-                predecessors.add(pred)
-
-        # instruction has been simulated
-        # replace successor list 
-        successors = list(predecessors)
-        print(f"After {i}-th to last instruction, candidate list length is: {len(successors)}")
-
-    # all instructions have been accounted for
-    # return the size of successor list
-    return len(successors)
-
+    return total
 
 
 def part2(lines):
@@ -182,7 +212,9 @@ def part2(lines):
     # I probably need to work backwards from the answer to
     # reason out what the possible inputs are
 
-    amount = infer_location_ids(PI_ITEM_NUMBER, lines)
+    instructions = parse_instructions(lines)
+
+    amount = infer_location_ids(PI_ITEM_NUMBER, instructions)
     return amount
 
 
