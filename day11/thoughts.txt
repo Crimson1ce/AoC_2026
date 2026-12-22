@@ -29,10 +29,13 @@ acc' = acc + -359
 
 Therefore, I could rewrite this equation as this:
 acc = acc' - -359
+or 
+acc = -(-359) + acc'
 
 This lets me know that the previous accumulator state was
 
 acc = 2026 - -359 = 2026 + 359 = 2385
+
 
 In theory, I could do the same for the other kind of instruction.
 acc' = -359 - acc (example)
@@ -40,6 +43,7 @@ acc' = -359 - acc (example)
 rewriting...
 acc = -359 - acc'
 acc = -359 - 2026 = -2385
+
 
 This gives me a straightforward way to move backwards from the answer.
 I do suspect that this probably gets a lot harder when taking the

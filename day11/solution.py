@@ -74,45 +74,100 @@ def infer_location_ids(number_id, instructions):
     # so we can determine the predecessors
 
     successors = [acc]
+    print("Starting with:", successors, "Going backwards.")
 
-    for instruction in instructions[::-1]:
+    for i, instruction in enumerate(instructions[::-1]):
         
         # Check if there is a condition
         # If not, we can just simulate the instruction
 
-        if conditions exists:
+        # get rid of 'acc = ' since it is not needed
+        instruction = instruction[6:]
 
-            predecessors is successors after processing
+        # check if it has a conditional
+        instr = instruction.split(" if ")
+        cond = None
 
-            continue 
+        if len(instr) > 1:
+            cond = instr[1]
+        instr = instr[0]
+        
+
+        # the instruction will be in one of two formats:
+        # 'acc + number' or 'number - acc'
+        number = 0
+        addition_flag = True
+        if instr[4] == '+':
+            # acc' = acc  + number rewrites into:
+            # acc  = acc' - number
+            number = int(instr[6:])
+        else:
+            # acc' = number - acc  rewrites into:
+            # acc  = number - acc'
+            number = int(instr[:-6])
+            addition_flag = False
+
+        # in both cases, acc' represents the successor we already have
+        # while acc represents the predecessors we're trying to get
+
+
+        if not cond:        # if there is no condition
+            
+            # predecessors is successors after processing
+            # successors = [ succ - number if addition_flag else number - succ for succ in successors ]
+
+            # could also change the ternary expression to multiply by -1 or 1 lmao
+            successors = [ (succ - number) * (1 if addition_flag else -1) for succ in successors ]
+
+            print(f"After {i}-th to last instruction, candidate list is: {len(successors)}")
+
+            continue
 
 
         predecessors = set()
+        
 
-        for successor in successors:
+        # we already know the condition exists
+        less_than = True
 
-            if condition exists:
+        # check inequality type
+        # cond will always be of the form:
+        # 'acc > Y' or 'acc < Y'
+        if cond[4] == '>':
+            less_than = False
 
-                simulate instruction
+        threshold = int(cond[6:])   # Y
 
-            else:
+        # what we have to do might be different for each successor
+        for succ in successors:
 
-                figure out ocndition
+            succ_meet_cond = succ < threshold if less_than else succ > threshold
 
-                if successor does not meet the condition 
-                    
-                    then successor is also a valid predecessor 
+            # if the successor does NOT meet the condition
+            if not succ_meet_cond: 
+                
+                # then successor is also a valid predecessor 
+                predecessors.add(succ)
 
-                simulate the instruction to get predecessor
+            # simulate the instruction to get predecessor
+            pred = (succ - number) * (1 if addition_flag else -1)
 
-                if predecessor meets the condition 
-                    
-                    then predecessor is valid 
+            pred_meet_cond = pred < threshold if less_than else pred > threshold
+
+            # if the predecessor DOES meet the condition
+            if pred_meet_cond: 
+                
+                # then predecessor is valid
+                predecessors.add(pred)
 
         # instruction has been simulated
         # replace successor list 
-
         successors = list(predecessors)
+        print(f"After {i}-th to last instruction, candidate list length is: {len(successors)}")
+
+    # all instructions have been accounted for
+    # return the size of successor list
+    return len(successors)
 
 
 
