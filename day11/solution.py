@@ -119,86 +119,112 @@ def parse_instructions(instructions):
     return parsed
 
 
-def infer_location_ids(number_id, instructions, index = None):
-    """Simulates the software logic in reverse to find possible
-       location IDs that generate the given number ID.
-       The instructions are not strings, but rather a list where
-       each element represents a parsed instruction in the form:
+def simulate_ranges(instructions):
+    """Goes over all instructions and simulates the ranges
+       that are created. Returns a dictionary of each distinct
+       range and their occurrences."""
 
-           (instruction, condition)
+    neg_inf = float("-inf")
+    pos_inf = float("+inf")
 
-       instruction is always of the form:
-           (addition_flag, number)  -   addition_flag is a boolean
-       conditions can be of two forms:
-           False                    -   when there is no condition
-           (less_than, threshold)   -   there is a conditions, less_than is a boolean
-    """
+    # ranges
+    intervals = { (neg_inf, pos_inf) : 1 }  # only one iterval to start
 
-    if index == -1:     # went over every single instruction
-        return 1
+    for instruction, condition in instructions:
 
-    # if index == None, we start from the end
-    if index is None:
-        index = len(instructions) - 1
+        addition_flag, number = instruction
+
+        if not condition:
+
+            # just change all of the intervals
+            keys = list(intervals.keys())
+            for interval in keys:
+                left, right = interval
+                factor = 1 if addition_flag else -1
+                new_l = number + (factor * left)
+                new_r = number + (factor * right)
+
+                # have to swap ends
+                if not addition_flag:
+                    new_l, new_r = new_r, new_l
+                
+                amount = intervals[interval]
+                del intervals[interval]
+                intervals[(new_l, new_r)] = amount
+
+        else:
+
+            # if there is indeed a condition
+            less_than, threshold = condition
+
+            upper, lower = None, None
+
+            if less_than:
+                upper = threshold - 1   # upper end of the lower intervals
+                lower = threshold       # lower end of the upper intervals
+            else:
+                upper  = threshold
+                lower = threshold + 1
+
+            new_intervals = dict()
+
+            # we have to split every interval the condition touches 
+            for interval in intervals:
+
+                left, right = interval
+                amount = intervals[interval]
+
+                # check if threshold is within these two
+                if left <= upper and lower <= right:
+
+                    # if it is, need to split into two
+                    first  = (left,  upper)
+                    second = (lower, right)
+
+                    # the amount should be the same
+                    # check if existing before adding
+                    new_intervals[first]  = amount + new_intervals.get(first,  0)
+                    new_intervals[second] = amount + new_intervals.get(second, 0)
     
-    # The current candidate to consider
-    successor = number_id
+                # if condition does not split them, just move them over
+                else:
 
-    # The idea is: won't keep track of all successors at
-    # the same time, but rather, use a recursive approach
-    # to return the total number of possible top-level
-    # predecessors
+                    new_intervals[interval] = amount + new_intervals.get(interval, 0)
 
-    # will not iterate over all instructions, but just
-    # consider the instruction at the given index
+            # delete old intervals
+            intervals, new_intervals = new_intervals, dict() 
 
-    instruction, condition = instructions[index]    # instructions are already parsed
+            # now, move the appropriate ranges
+            for interval in intervals:
+                left, right = interval
+                amount = intervals[interval]
 
-    addition_flag, number = instruction
+                # check if in range of condition
+                if ( less_than and right < threshold ) or \
+                   ( not less_than and left > threshold ):
 
-    # Check if there is a condition
-    # if not, the answer is straightforward
-    # an optimization could include changing it to
-    # an iteration while there are no conditions and
-    # only making a recursive call when there is
-    if not condition:
-        # simulate the instruction and recur
-        predecessor = (successor - number) * (1 if addition_flag else -1)
+                    # in range, should move
+                    factor = 1 if addition_flag else -1
+                    new_l = number + (factor * left)
+                    new_r = number + (factor * right)
 
-        return infer_location_ids(predecessor, instructions, index - 1)
+                    # have to swap ends
+                    if not addition_flag:
+                        new_l, new_r = new_r, new_l
 
-    # there is a condition, so there may be at most two recursive calls
-    less_than, threshold = condition
+                    new_interval = (new_l, new_r)
+                    new_intervals[new_interval] = amount + new_intervals.get(new_interval, 0)
 
-    predecessors = [] 
+                # not in range, just carry over
+                else:
 
-    succ_meet_cond = successor < threshold if less_than else successor > threshold
+                    new_intervals[interval] = amount + new_intervals.get(interval, 0)
 
-    # if the successor does NOT meet the condition
-    if not succ_meet_cond: 
-        
-        # then successor is also a valid predecessor 
-        predecessors.append(successor)
+            # replace old intervals again
+            intervals = new_intervals
 
-    # simulate the instruction to get predecessor
-    predecessor = (successor - number) * (1 if addition_flag else -1)
-
-    pred_meet_cond = predecessor < threshold if less_than else predecessor > threshold
-
-    # if the predecessor DOES meet the condition
-    if pred_meet_cond: 
-        
-        # then predecessor is valid
-        # need to check it's not repeated
-        predecessors.append(predecessor)
-
-    total = 0
-
-    # make a recursive call for each predecessor in the list, which is at most 2
-    for pred in predecessors:
-        total += infer_location_ids(pred, instructions, index-1)
-
-    return total
+    # return the ranges
+    return intervals
 
 
 def part2(lines):
@@ -214,8 +240,16 @@ def part2(lines):
 
     instructions = parse_instructions(lines)
 
-    amount = infer_location_ids(PI_ITEM_NUMBER, instructions)
-    return amount
+    intervals = simulate_ranges(instructions)
+    
+    total = 0
+    for interval, amount in intervals.items():
+        left, right = interval
+
+        if left <= PI_ITEM_NUMBER <= right:
+            total += amount
+
+    return total
 
 
 def run_timed(label, func, data):
