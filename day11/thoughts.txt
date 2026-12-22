@@ -190,3 +190,25 @@ condition, then we can only get a predecessor from not applying the instruction.
 But if both of those happen, then there is no predecessor for the given successor.
 
 I think I have enough to write a solution.
+
+-------------------------------------------------------------------------------------
+
+The solution works for the sample input, but not for the real input. The size of the
+candidate list grows way more quickly than expected. I thought it would remain small
+enough that using a set to get rid of duplicates would solve the issue.
+
+My idea to solve this is easy in practice but might be a little complicated to code:
+I want to change the exploration to a DFS-style approach where I continue exploring
+the predecessors of a single possibility before exploring any of the predecessors
+of sibling candidates (assuming a sibling candidate is a candidate for the same depth
+in the instructions). In this way, it would be kind of like a binary tree, since
+any given candidate can have 0-2 predecessors (children). But calling a recursive
+function on a candidate would return the number of possible predecessors (memoized!)
+and instead of storing all the current candidates I just go as deep as the first 
+instruction for one sequence of candidates instead of all at once. I still haven't
+figured out how it would change if two candidates have the same predecessor, or if
+that is even a possibility...right? Because running an instruction should be deter-
+ministic. So it wouldn't happen because that case would already be filtered by the
+checks I make to check if I should even try to run an instruction. Idk. I think I'll
+try to write the solution without memoization first and then see if it would speed
+it up.
