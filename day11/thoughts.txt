@@ -191,7 +191,7 @@ But if both of those happen, then there is no predecessor for the given successo
 
 I think I have enough to write a solution.
 
--------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
 
 The solution works for the sample input, but not for the real input. The size of the
 candidate list grows way more quickly than expected. I thought it would remain small
@@ -212,3 +212,25 @@ ministic. So it wouldn't happen because that case would already be filtered by t
 checks I make to check if I should even try to run an instruction. Idk. I think I'll
 try to write the solution without memoization first and then see if it would speed
 it up.
+
+------------------------------------------------------------------------------------------
+
+I tried solving it that way and again... it worked for the sample input but not for
+the real input. Maybe memory was not a problem anymore but time definitely was...
+I asked Claude if I had any logic problems and to give me a hint, and it made me look
+at what the output would be for other number IDs... for the real input, 0-2025 are all
+0: no source location IDs, and from 2027 onwards, many are the same value: 218300. It's
+similar for the test input. 0-2025 is all 0, 2026 is 40, 2027 is 22, 2028-2029 is 20,
+and from 2030 onwards it's all 2, at least up to 5000. Claude suggested looking at
+how two inputs that are next to each other behave after one instruction, and the answer
+is that the possible predecessors are similar (1 apart, usually), and that means their
+exploration trees are similar too. It made me think and I came up with a different
+approach. This time, similar to part 1, I am going top to bottom. We can work with ranges
+instead of the actual number, where each condition splits all the ranges that the given
+threshold goes through, and each instruction transposes or shifts all the ranges that
+apply. I followed this approach with pencil and paper for a while, and realized that
+as more and more steps are followed, and more ranges are split, the number of repeating
+ranges increases... so I could keep a hashmap (dictionary) of ranges and keep track
+of how many times they occur, which I am hoping will be enough to both speed up finding
+a solution and to keep memory at a minimum.
+
